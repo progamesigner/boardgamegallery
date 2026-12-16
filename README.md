@@ -164,4 +164,6 @@ npm run preview
 
 ## 授權
 
-[MIT 授權條款](LICENSE)僅適用於本專案的原創程式碼。第三方軟體、外部提供的桌遊美術作品、資料及其他素材均依各自的授權條款使用。
+本專案的[原創程式碼](https://github.com/progamesigner/boardgamegallery)採用 [Mozilla Public License 2.0（MPL-2.0）](LICENSE)。第三方軟體、字型、遊戲內容、資料及其他素材仍適用各自的授權條款。
+
+[先前版本](https://github.com/progamesigner/boardgamegallery/tree/aaa417123ccdf637ec3b95d96ca31d2a0acbe74f)已依 [MIT 授權條款](LICENSE-MIT)授予的權利仍然有效。
