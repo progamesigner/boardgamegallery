@@ -23,6 +23,7 @@ jobs:
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      DO_NOT_TRACK: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -44,12 +45,16 @@ jobs:
         run: npm run build
       - name: Deploy to production
         if: github.ref == 'refs/heads/main'
-        run: npx wrangler deploy --message "${GITHUB_SHA::7}"
+        working-directory: worker
+        run: |
+          npx cf build --mode production
+          npx cf deploy --prebuilt --mode production --message "${GITHUB_SHA::7}"
       - name: Upload preview
         # Dependabot runs cannot read repository secrets, so they only build and test.
         if: github.ref != 'refs/heads/main' && github.actor != 'dependabot[bot]'
         env:
           BRANCH: ${{ github.ref_name }}
+        working-directory: worker
         shell: bash
         run: |
           alias=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | tr -s '-')
@@ -57,7 +62,8 @@ jobs:
           [[ $alias =~ ^[a-z] ]] || alias="b-$alias"
           alias=${alias:0:40}
           alias=${alias%-}
-          npx wrangler versions upload --preview-alias "$alias" \
+          npx cf build --mode preview
+          npx cf workers versions create --prebuilt --mode preview --preview-alias "$alias" \
             --message "$BRANCH ${GITHUB_SHA::7}" | tee upload.log
-          url=$(grep -oE "https://$alias-[^ ]+\.workers\.dev" upload.log | tail -1 || true)
+          url=$(grep -oE "https://$alias-[^ \"]+\.workers\.dev" upload.log | tail -1 || true)
           echo "Preview: ${url:-see the log above}" >> "$GITHUB_STEP_SUMMARY"

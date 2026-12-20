@@ -139,15 +139,15 @@ npm run dev
 
 ## 部署到 Cloudflare Workers
 
-網站使用 Nitro 的 `cloudflare_module` preset 建置，SSR 與 `/notion/...` API 跑在 Worker 上，靜態檔案由 Workers static assets 提供。`npm run build` 會依 `wrangler.jsonc` 產生 `.output/server/wrangler.json`，`wrangler deploy` 會自動使用這份設定。
+網站使用 Nitro 的 `cloudflare_module` preset 建置，SSR 與 `/notion/...` API 跑在 Worker 上，靜態檔案由 Workers static assets 提供。`npm run build:worker` 會在本機依照 `worker/cloudflare.config.ts` 打包 `.output/server/index.mjs` 和 `.output/public`。正式部署與預覽建置會先讀取後台的文字與 JSON 變數，讀取失敗就停止。機密值一律設為 Secret，避免出現在建置產物或日誌。
 
-GitHub Actions（`.github/workflows/deploy.yaml`）會在每次 push 時檢查、測試並建置。`main` 會用 `wrangler deploy` 部署到 `boardgames.0x148.com`，其他 branch 會用 `wrangler versions upload --preview-alias` 上傳 preview，網址是 `https://<branch>-boardgamegallery.<subdomain>.workers.dev`。
+GitHub Actions（`.github/workflows/deploy.yaml`）會在每次 push 時檢查、測試並建置。`main` 會用 `cf deploy --prebuilt` 部署到 `boardgames.0x148.com`，其他 branch 會用 `cf workers versions create --prebuilt --preview-alias` 上傳 preview，網址是 `https://<branch>-boardgamegallery.<subdomain>.workers.dev`。
 
 需要的設定：
 
  - GitHub repo secrets：`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`
  - GitHub repo variables（build 時使用）：`VITE_DEFAULT_STORE`、`VITE_ENABLE_SOURCE_QUERY`
- - `SERVER_ENABLE_NOTION_QUERY`：寫在 `wrangler.jsonc` 的 `vars`
+ - `SERVER_ENABLE_NOTION_QUERY`：寫在 `worker/cloudflare.config.ts` 的 `env`
  - `SERVER_NOTION_TOKEN`：在 Cloudflare Worker 的 Settings → Variables and Secrets 設為 Secret
 
 `VITE_*` 只設在 Cloudflare 不會有作用，因為它們在 GitHub Actions build 時就寫進前端程式碼。
@@ -160,7 +160,7 @@ Notion API 的成功回應會用 Cache API 快取 5 分鐘，瀏覽器快取 1 �
 npm run preview
 ```
 
-本機需要的 server 變數可以放在 `.dev.vars`（已在 `.gitignore` 中）。
+本機需要的 server 變數可以放在 `worker/.dev.vars`（已在 `.gitignore` 中）。
 
 ## 授權
 
